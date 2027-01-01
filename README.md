@@ -102,8 +102,8 @@ The configuration sets three variables of pi-gen:
 | `DEPLOY_COMPRESSION` | `xz` | the image is compressed with xz |
 
 The stage starts from the system `stage2` leaves, which is Raspberry Pi OS
-Lite, runs its steps and makes the image of the result. Its one step is
-the one of the [Wi-Fi](#wi-fi).
+Lite, runs its steps and makes the image of the result. Each step is
+described with the settings it reads, and changes nothing without them.
 
 The tree is emptied and assembled again at every run: never edit it.
 `--source DIR` (or the `PI_GEN_SRC_DIR` environment variable), `--stage
@@ -235,6 +235,21 @@ leaves nothing in `deploy`.
 
 The image is written to an SD card as any Raspberry Pi OS image is, for
 example with Raspberry Pi Imager, choosing it as a custom image.
+
+## Password to change
+
+One more key of the [settings file](#settings) is for an image made for
+others, whose password is known to everyone who can read the settings:
+
+| Key | Value |
+| --- | --- |
+| `EXPIRE_FIRST_USER_PASS` | `1` marks the password of the user as expired. Needs `FIRST_USER_PASS` |
+
+The step [`stage/01-user`](stage/01-user/00-run.sh) of the stage then
+expires the password in the image: the first login, on the console or over
+SSH, asks for the password, has it changed and closes the session, and the
+next logins use the new one. Until that first login the system accepts the
+password of the settings.
 
 ## Development
 
