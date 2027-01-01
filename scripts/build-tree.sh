@@ -47,6 +47,11 @@ end of the line and is taken as it is, without quotes. The keys are:
                          capital letters; it unblocks the Wi-Fi.
 A key left out keeps the default of pi-gen.
 
+Two more keys are read by stage-mypi, and set together:
+  WIFI_SSID              The name of the Wi-Fi network to join on the first
+                         boot. Needs WPA_COUNTRY.
+  WIFI_PASSWORD          Its password, of 8 to 63 characters.
+
 Options:
   --source DIR           The pi-gen checkout (default: build/pi-gen-src of
                          the repository, or \$PI_GEN_SRC_DIR).
@@ -61,7 +66,7 @@ Options:
 
 The tree must be missing, empty or a tree assembled by this script:
 anything else is left alone and the script stops. The configuration file
-holds the password of the settings: only its owner can read it.
+holds the passwords of the settings: only its owner can read it.
 EOF
 }
 
@@ -77,6 +82,8 @@ settings_keys=(
   PUBKEY_SSH_FIRST_USER PUBKEY_ONLY_SSH LOCALE_DEFAULT KEYBOARD_KEYMAP
   KEYBOARD_LAYOUT TIMEZONE_DEFAULT WPA_COUNTRY
 )
+# The settings read by the stage of this repository, exported to it.
+stage_keys=(WIFI_SSID WIFI_PASSWORD)
 # Marks a tree assembled by this script, which may be emptied; it holds the
 # pi-gen commit the tree was copied from.
 marker=.mypi-tree
@@ -108,7 +115,7 @@ if [ -z "$settings_file" ] && [ -f "$ROOT_DIR/image.conf" ]; then
   settings_file=$ROOT_DIR/image.conf
 fi
 if [ -n "$settings_file" ]; then
-  read_settings "$settings_file" "${settings_keys[*]}"
+  read_settings "$settings_file" "${settings_keys[*]} ${stage_keys[*]}"
   check_setting TARGET_HOSTNAME '^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$' "a host name"
   check_setting FIRST_USER_NAME '^[a-z][-a-z0-9_]*$' "a user name"
   check_setting FIRST_USER_PASS '.' "a password"
@@ -120,6 +127,17 @@ if [ -n "$settings_file" ]; then
   for key in LOCALE_DEFAULT KEYBOARD_KEYMAP KEYBOARD_LAYOUT TIMEZONE_DEFAULT; do
     check_setting "$key" '.' "set to a value"
   done
+  check_setting WIFI_SSID '^[^[:cntrl:]]{1,32}$' "a network name of 1 to 32 characters"
+  check_setting WIFI_PASSWORD '^[^[:cntrl:]]{8,63}$' "a password of 8 to 63 characters"
+  if [ -n "${settings[WIFI_SSID]+set}" ] && [ -z "${settings[WIFI_PASSWORD]+set}" ]; then
+    die "$settings_file: WIFI_SSID needs WIFI_PASSWORD"
+  fi
+  if [ -n "${settings[WIFI_PASSWORD]+set}" ] && [ -z "${settings[WIFI_SSID]+set}" ]; then
+    die "$settings_file: WIFI_PASSWORD needs WIFI_SSID"
+  fi
+  if [ -n "${settings[WIFI_SSID]+set}" ] && [ -z "${settings[WPA_COUNTRY]+set}" ]; then
+    die "$settings_file: WIFI_SSID needs WPA_COUNTRY"
+  fi
   # pi-gen refuses these too, but only once the build has started.
   if [ "${settings[DISABLE_FIRST_BOOT_USER_RENAME]:-0}" = 1 ] && [ -z "${settings[FIRST_USER_PASS]:-}" ]; then
     die "$settings_file: DISABLE_FIRST_BOOT_USER_RENAME=1 needs FIRST_USER_PASS"
@@ -151,7 +169,7 @@ rm -rf "$tree_dir/.git"
 rm "$tree_dir/stage2/EXPORT_IMAGE"
 cp -a "$stage_dir" "$tree_dir/stage-mypi"
 
-# The configuration may hold a password.
+# The configuration may hold passwords.
 (umask 077 && : > "$tree_dir/config")
 {
   echo "# Written by build-tree.sh of mypi $MYPI_VERSION for pi-gen $commit."
@@ -161,6 +179,9 @@ cp -a "$stage_dir" "$tree_dir/stage-mypi"
   printf 'DEPLOY_COMPRESSION=%q\n' xz
   for key in "${settings_keys[@]}"; do
     [ -z "${settings[$key]+set}" ] || printf '%s=%q\n' "$key" "${settings[$key]}"
+  done
+  for key in "${stage_keys[@]}"; do
+    [ -z "${settings[$key]+set}" ] || printf 'export %s=%q\n' "$key" "${settings[$key]}"
   done
 } > "$tree_dir/config"
 
