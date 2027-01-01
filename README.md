@@ -2,6 +2,38 @@
 
 Build a Raspberry Pi OS Lite image for the Raspberry Pi 3 Model B+ with pi-gen.
 
+## Overview
+
+```bash
+cp examples/image.conf image.conf     # the settings of the image, to change
+make image                            # fetch pi-gen, assemble the tree, build the image
+```
+
+| Step | Script | Output |
+| --- | --- | --- |
+| pi-gen | `scripts/fetch-pi-gen.sh` | `build/pi-gen-src/` |
+| tree | `scripts/build-tree.sh` | `build/pi-gen/` |
+| image | `scripts/build-image.sh` | `out/*.img.xz` |
+
+The image is Raspberry Pi OS Lite, 64 bit, on Debian trixie: no desktop.
+The Raspberry Pi 3 Model B+ has a 64 bit processor and runs it. The image
+carries the [settings](#settings) of `image.conf` (the host name, the user,
+its SSH key, the locale) and joins a [Wi-Fi](#wi-fi) network on its first
+boot.
+
+Every script has `--help` and `--version`; `make clean` removes `build/`
+and `out/`.
+
+## Requirements
+
+| Tool | Needed for |
+| --- | --- |
+| `bash`, `make`, GNU coreutils and findutils | every script |
+| `git` | checking out pi-gen |
+| `docker`, or another engine with the same command line | building the image; the build itself runs in a Debian container, so the system can be any Linux |
+| `sudo` | used by the `build-docker.sh` of pi-gen when the container engine needs root |
+| `shellcheck` | `make lint` |
+
 ## pi-gen
 
 The image is built with [pi-gen](https://github.com/RPi-Distro/pi-gen), the
