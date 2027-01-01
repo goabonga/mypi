@@ -160,6 +160,50 @@ The script fails, before it touches the tree, when one of the two keys is
 set without the other, when `WPA_COUNTRY` is missing, and on a name or a
 password of another length or holding control characters.
 
+## Image
+
+```bash
+scripts/build-image.sh                # build the image from build/pi-gen into out/
+scripts/build-image.sh --dry-run      # print the command without running it
+scripts/build-image.sh --tree DIR --out-dir DIR --docker COMMAND
+scripts/build-image.sh --continue     # go on after a failed build
+scripts/build-image.sh --help
+scripts/build-image.sh --version
+make image                            # fetch, assemble, then build; options in IMAGE_ARGS
+```
+
+`build-image.sh` runs the `build-docker.sh` of pi-gen in the tree, with the
+`config` file of the tree, then moves what it left in the `deploy`
+directory of the tree to `out/`: the image, named after the day of the
+build as `YYYY-MM-DD-mypi.img.xz`, and the build logs. The script prints
+the path of the newest image of `out/`.
+
+`build-docker.sh` builds a container image from the tree, on Debian, and
+runs the whole build of pi-gen in a privileged container named
+`pigen_work`: the build mounts file systems and loop devices, and runs the
+arm64 programs of the image through QEMU. It calls `sudo` by itself when
+the container engine cannot be used by the current user or runs rootless.
+The build downloads the packages of the system, so it needs the network,
+some gigabytes of disk, and a long time on a machine that is not arm64.
+
+The container is removed when the build succeeds, and left when it fails,
+in which case the next build stops on it. Either remove it (`docker rm -v
+pigen_work`) to start again, or pass `--continue` to go on in it from the
+tree as it is now. `--keep-container` keeps it after a build that succeeds.
+
+`--tree DIR` (or the `TREE_DIR` environment variable) and `--out-dir DIR`
+(`OUT_DIR`) name other directories; `--docker COMMAND` (`DOCKER`) names the
+container engine, `docker` by default. `make image` runs `make fetch` and
+`make tree` first, so it always builds from a newly assembled tree: after
+a failed build, call the script itself with `--continue`.
+
+The script fails when the tree was not assembled by `build-tree.sh`, when
+the container engine is not found, when `build-docker.sh` fails and when it
+leaves nothing in `deploy`.
+
+The image is written to an SD card as any Raspberry Pi OS image is, for
+example with Raspberry Pi Imager, choosing it as a custom image.
+
 ## Development
 
 ```bash
