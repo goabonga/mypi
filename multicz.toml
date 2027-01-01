@@ -42,6 +42,7 @@ paths = [
     "scripts/build-image.sh",
     "stage/**",
     "pi-gen.pin",
+    "release.conf",
     "Makefile",
 ]
 bump_files = [
