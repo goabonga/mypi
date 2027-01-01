@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2027 Chris <goabonga@pm.me>
+#
+# Starts the access point at boot, or checks that the Wi-Fi network was
+# joined: see 'mypi-net help'.
+
+[Unit]
+Description=Keep the system reachable over its Wi-Fi interface
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/mypi-net boot
+
+[Install]
+WantedBy=multi-user.target
