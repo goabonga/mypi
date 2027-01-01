@@ -151,6 +151,43 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: scripts/summary.sh "tests on Arch Linux" "$JOB_STATUS" --file test.txt
 
+  image:
+    name: image
+    needs: [gate]
+    # The real build of pi-gen, on pull requests only: on main the release
+    # workflow builds the image it publishes. An arm64 runner builds the
+    # arm64 system without emulation.
+    if: needs.gate.outputs.go == 'true' && github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        shell: bash
+        run: |
+          {
+            df -h /
+            scripts/fetch-pi-gen.sh
+            scripts/build-tree.sh
+            scripts/build-image.sh
+            ls -l out
+            df -h /
+          } 2>&1 | tee image.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: out/*.img.xz
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: scripts/summary.sh "image built by pi-gen on arm64" "$JOB_STATUS" --file image.txt
+
   workflows:
     name: workflows
     needs: [gate]
