@@ -39,3 +39,16 @@ pin file that is not `KEY=value`, on an unknown key and on a key set twice;
 it also fails when the commit is not a full identifier, when the commit
 cannot be fetched, and when the directory is neither empty nor a checkout
 it made, which it then leaves alone. It needs `git`.
+
+## Development
+
+```bash
+make               # check the syntax of every script
+make test          # run tests/test-*.sh
+make format-check  # check the formatting of the scripts and of the text files
+make lint          # analyse the scripts with shellcheck
+make help          # list the targets and the options
+```
+
+The tests need neither root, network nor a container engine: they check
+out a git repository they create. `make lint` needs `shellcheck`.
