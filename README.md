@@ -296,11 +296,53 @@ The file `/etc/mypi/mode` holds `ap` or `client`; missing, it means `ap`.
 In the `client` mode, with a profile named `mypi-wifi`, `mypi-net boot`
 leaves NetworkManager 60 seconds to join that network, and starts the
 access point only if it has not: the system stays reachable when the
-network is gone. Nothing in the image writes this mode yet.
+network is gone. The mode is written by [`mypi-setup`](#setup).
 
 The name and the password of the access point of a published image are
 known to everyone: see [Password to change](#password-to-change) for the
-user, and change the password of the access point after the first boot.
+user, and [Setup](#setup) for the password of the access point.
+
+## Setup
+
+With the [access point](#access-point), the step
+[`stage/03-setup`](stage/03-setup/00-run.sh) of the stage also installs
+`/usr/local/sbin/mypi-setup`, the command a user runs on the system, over
+SSH, to make it theirs, and `/etc/profile.d/mypi-setup.sh`, which tells
+about it at login as long as the system serves its access point.
+
+```bash
+sudo mypi-setup               # a menu of the commands below
+sudo mypi-setup password      # change the password of the user who ran sudo
+sudo mypi-setup wifi          # join a Wi-Fi network instead of serving the access point
+sudo mypi-setup ap-password   # change the password of the access point
+sudo mypi-setup ap            # go back to serving the access point
+sudo mypi-setup country       # change the country whose Wi-Fi rules apply
+sudo mypi-setup status        # the mode, the Wi-Fi interface, the addresses
+mypi-setup help
+```
+
+The commands ask for what they need; passwords are asked twice and not
+shown. A Wi-Fi password has 8 to 63 characters.
+
+The Raspberry Pi has one Wi-Fi interface, which is either the access point
+or the client of a network: `wifi`, `ap-password` and `ap` cut the sessions
+that go through it. They are run in the background by `mypi-net`, in the
+systemd unit `mypi-switch`, and `journalctl -u mypi-switch` shows what
+happened. While one runs, another is refused.
+
+| Command | What `mypi-net` does |
+| --- | --- |
+| `wifi` | `mypi-net join SSID FILE`: joins the network. Joined within 45 seconds, it becomes the profile `mypi-wifi` and the mode becomes `client`: the access point is gone, and the system is reached on that network, as `HOSTNAME.local` or by the address the network gave it. Otherwise nothing is kept of the network and the system goes back to what it was on: the network joined before, or the access point |
+| `ap-password` | `mypi-net ap FILE`: changes the password of the profile `mypi-ap`, sets the mode to `ap` and starts the access point again |
+| `ap` | `mypi-net ap`: sets the mode to `ap` and starts the access point again; the Wi-Fi network is kept but no longer joined by itself |
+
+`FILE` holds the password, readable by root only, and is removed once
+read. In the `client` mode, a boot where the network is not joined after
+60 seconds starts the access point, with the password it last had, and
+the next boot tries the network again.
+
+Only networks protected by a password (WPA) can be joined, and the network
+must be in range when the command runs.
 
 ## Development
 
