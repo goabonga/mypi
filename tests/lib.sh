@@ -83,6 +83,23 @@ make_pi_gen() {
     "file://$dir" "$(git -C "$dir" rev-parse HEAD)" > "$pin"
 }
 
+# Runs a step of the stage of an assembled tree as pi-gen does: from its
+# directory, with the configuration in the environment and the root of the
+# system. What the step runs in the system is not run: it is added to
+# chroot.log in the root.
+# Usage: run_stage_step TREE STEP ROOTFS
+run_stage_step() {
+  run env -i PATH="$PATH" ROOTFS_DIR="$3" bash -c '
+    on_chroot() { cat >> "$ROOTFS_DIR/chroot.log"; }
+    export -f on_chroot
+    set -a
+    . "$1/config"
+    : "${FIRST_USER_NAME:=pi}"
+    set +a
+    cd "$1/stage-mypi/$2" && ./00-run.sh
+  ' bash "$1" "$2"
+}
+
 # Prints the result of the test file and returns its exit status.
 finish() {
   if [ "$failures" -gt 0 ]; then
