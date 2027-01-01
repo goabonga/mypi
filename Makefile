@@ -4,7 +4,7 @@
 SHELL := bash
 SCRIPTS := $(wildcard scripts/*.sh tests/*.sh tests/fixtures/*.sh) $(shell find stage -name '*.sh' | sort)
 # The files whose formatting is checked besides the scripts.
-TEXTS := pi-gen.pin examples/image.conf $(shell find stage -type f ! -name '*.sh' | sort)
+TEXTS := pi-gen.pin release.conf examples/image.conf $(shell find stage -type f ! -name '*.sh' | sort)
 SHELLCHECK ?= shellcheck
 
 .PHONY: all help fetch tree image clean test format-check lint
