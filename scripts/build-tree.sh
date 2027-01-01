@@ -53,6 +53,12 @@ The other keys are read by stage-mypi:
   WIFI_SSID              The name of the Wi-Fi network to join on the first
                          boot. Needs WPA_COUNTRY and WIFI_PASSWORD.
   WIFI_PASSWORD          Its password, of 8 to 63 characters.
+  AP_PASSWORD            The password, of 8 to 63 characters, of the Wi-Fi
+                         access point the system starts on its first boot.
+                         Needs WPA_COUNTRY; not with WIFI_SSID.
+  AP_SSID                The start of the name of the access point, of 1 to
+                         27 letters, digits, '-' or '_' (default: mypi).
+                         Needs AP_PASSWORD.
 
 Options:
   --source DIR           The pi-gen checkout (default: build/pi-gen-src of
@@ -85,7 +91,7 @@ settings_keys=(
   KEYBOARD_LAYOUT TIMEZONE_DEFAULT WPA_COUNTRY
 )
 # The settings read by the stage of this repository, exported to it.
-stage_keys=(EXPIRE_FIRST_USER_PASS WIFI_SSID WIFI_PASSWORD)
+stage_keys=(EXPIRE_FIRST_USER_PASS WIFI_SSID WIFI_PASSWORD AP_PASSWORD AP_SSID)
 # Marks a tree assembled by this script, which may be emptied; it holds the
 # pi-gen commit the tree was copied from.
 marker=.mypi-tree
@@ -140,6 +146,18 @@ if [ -n "$settings_file" ]; then
   fi
   if [ -n "${settings[WIFI_SSID]+set}" ] && [ -z "${settings[WPA_COUNTRY]+set}" ]; then
     die "$settings_file: WIFI_SSID needs WPA_COUNTRY"
+  fi
+  check_setting AP_PASSWORD '^[^[:cntrl:]]{8,63}$' "a password of 8 to 63 characters"
+  check_setting AP_SSID '^[A-Za-z0-9_-]{1,27}$' "a name of 1 to 27 letters, digits, '-' or '_'"
+  if [ -n "${settings[AP_SSID]+set}" ] && [ -z "${settings[AP_PASSWORD]+set}" ]; then
+    die "$settings_file: AP_SSID needs AP_PASSWORD"
+  fi
+  if [ -n "${settings[AP_PASSWORD]+set}" ] && [ -z "${settings[WPA_COUNTRY]+set}" ]; then
+    die "$settings_file: AP_PASSWORD needs WPA_COUNTRY"
+  fi
+  # One interface is either the access point or the client of a network.
+  if [ -n "${settings[AP_PASSWORD]+set}" ] && [ -n "${settings[WIFI_SSID]+set}" ]; then
+    die "$settings_file: AP_PASSWORD and WIFI_SSID cannot both be set"
   fi
   if [ "${settings[EXPIRE_FIRST_USER_PASS]:-0}" = 1 ] && [ -z "${settings[FIRST_USER_PASS]:-}" ]; then
     die "$settings_file: EXPIRE_FIRST_USER_PASS=1 needs FIRST_USER_PASS"
