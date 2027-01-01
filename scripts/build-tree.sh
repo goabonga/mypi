@@ -47,9 +47,11 @@ end of the line and is taken as it is, without quotes. The keys are:
                          capital letters; it unblocks the Wi-Fi.
 A key left out keeps the default of pi-gen.
 
-Two more keys are read by stage-mypi, and set together:
+The other keys are read by stage-mypi:
+  EXPIRE_FIRST_USER_PASS 1 makes the first login change the password of
+                         the user. Needs FIRST_USER_PASS.
   WIFI_SSID              The name of the Wi-Fi network to join on the first
-                         boot. Needs WPA_COUNTRY.
+                         boot. Needs WPA_COUNTRY and WIFI_PASSWORD.
   WIFI_PASSWORD          Its password, of 8 to 63 characters.
 
 Options:
@@ -83,7 +85,7 @@ settings_keys=(
   KEYBOARD_LAYOUT TIMEZONE_DEFAULT WPA_COUNTRY
 )
 # The settings read by the stage of this repository, exported to it.
-stage_keys=(WIFI_SSID WIFI_PASSWORD)
+stage_keys=(EXPIRE_FIRST_USER_PASS WIFI_SSID WIFI_PASSWORD)
 # Marks a tree assembled by this script, which may be emptied; it holds the
 # pi-gen commit the tree was copied from.
 marker=.mypi-tree
@@ -121,7 +123,8 @@ if [ -n "$settings_file" ]; then
   check_setting FIRST_USER_PASS '.' "a password"
   check_setting PUBKEY_SSH_FIRST_USER '^[a-z0-9@.-]+ [A-Za-z0-9+/=]+( .*)?$' "a public key"
   check_setting WPA_COUNTRY '^[A-Z]{2}$' "a country code of two capital letters"
-  for key in DISABLE_FIRST_BOOT_USER_RENAME PASSWORDLESS_SUDO ENABLE_SSH PUBKEY_ONLY_SSH; do
+  for key in DISABLE_FIRST_BOOT_USER_RENAME PASSWORDLESS_SUDO ENABLE_SSH PUBKEY_ONLY_SSH \
+    EXPIRE_FIRST_USER_PASS; do
     check_setting "$key" '^[01]$' "0 or 1"
   done
   for key in LOCALE_DEFAULT KEYBOARD_KEYMAP KEYBOARD_LAYOUT TIMEZONE_DEFAULT; do
@@ -137,6 +140,9 @@ if [ -n "$settings_file" ]; then
   fi
   if [ -n "${settings[WIFI_SSID]+set}" ] && [ -z "${settings[WPA_COUNTRY]+set}" ]; then
     die "$settings_file: WIFI_SSID needs WPA_COUNTRY"
+  fi
+  if [ "${settings[EXPIRE_FIRST_USER_PASS]:-0}" = 1 ] && [ -z "${settings[FIRST_USER_PASS]:-}" ]; then
+    die "$settings_file: EXPIRE_FIRST_USER_PASS=1 needs FIRST_USER_PASS"
   fi
   # pi-gen refuses these too, but only once the build has started.
   if [ "${settings[DISABLE_FIRST_BOOT_USER_RENAME]:-0}" = 1 ] && [ -z "${settings[FIRST_USER_PASS]:-}" ]; then
