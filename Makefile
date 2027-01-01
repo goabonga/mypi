@@ -7,7 +7,7 @@ SCRIPTS := $(wildcard scripts/*.sh tests/*.sh)
 TEXTS := pi-gen.pin
 SHELLCHECK ?= shellcheck
 
-.PHONY: all help fetch format-check lint
+.PHONY: all help fetch test format-check lint
 
 all: ## Check the syntax of every script (default target).
 	@for script in $(SCRIPTS); do bash -n "$$script" || exit 1; done
@@ -15,6 +15,9 @@ all: ## Check the syntax of every script (default target).
 
 fetch: ## Check out pi-gen at the pinned commit.
 	scripts/fetch-pi-gen.sh $(FETCH_ARGS)
+
+test: ## Run the tests (no root, network or container engine needed).
+	@for test in $(wildcard tests/test-*.sh); do bash "$$test" || exit 1; done
 
 format-check: ## Check the formatting without modifying files.
 	scripts/format-check.sh $(SCRIPTS) $(TEXTS)
