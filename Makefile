@@ -2,12 +2,12 @@
 # Copyright (c) 2027 Chris <goabonga@pm.me>
 
 SHELL := bash
-SCRIPTS := $(wildcard scripts/*.sh tests/*.sh)
+SCRIPTS := $(wildcard scripts/*.sh tests/*.sh) $(shell find stage -name '*.sh' | sort)
 # The files whose formatting is checked besides the scripts.
-TEXTS := pi-gen.pin
+TEXTS := pi-gen.pin $(shell find stage -type f ! -name '*.sh' | sort)
 SHELLCHECK ?= shellcheck
 
-.PHONY: all help fetch test format-check lint
+.PHONY: all help fetch tree test format-check lint
 
 all: ## Check the syntax of every script (default target).
 	@for script in $(SCRIPTS); do bash -n "$$script" || exit 1; done
@@ -15,6 +15,9 @@ all: ## Check the syntax of every script (default target).
 
 fetch: ## Check out pi-gen at the pinned commit.
 	scripts/fetch-pi-gen.sh $(FETCH_ARGS)
+
+tree: fetch ## Assemble the tree pi-gen builds the image from.
+	scripts/build-tree.sh $(TREE_ARGS)
 
 test: ## Run the tests (no root, network or container engine needed).
 	@for test in $(wildcard tests/test-*.sh); do bash "$$test" || exit 1; done
@@ -31,5 +34,6 @@ help: ## Show the targets and the options.
 	@printf '\nOptions:\n'
 	@printf '  %-14s %s\n' \
 		'FETCH_ARGS' 'Options of scripts/fetch-pi-gen.sh for the fetch target.' \
+		'TREE_ARGS' 'Options of scripts/build-tree.sh for the tree target.' \
 		'SHELLCHECK' 'shellcheck executable (default: shellcheck).'
 	@printf '\nThe environment variables of the scripts are listed by their --help.\n'
