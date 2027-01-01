@@ -40,6 +40,47 @@ it also fails when the commit is not a full identifier, when the commit
 cannot be fetched, and when the directory is neither empty nor a checkout
 it made, which it then leaves alone. It needs `git`.
 
+## Tree
+
+```bash
+scripts/build-tree.sh                 # assemble build/pi-gen from build/pi-gen-src
+scripts/build-tree.sh --source DIR --stage DIR --tree DIR
+scripts/build-tree.sh --help
+scripts/build-tree.sh --version
+make tree                             # fetch, then assemble; options in TREE_ARGS
+```
+
+pi-gen builds from its own directory, so `build-tree.sh` assembles one: the
+tree `build/pi-gen`, a copy of the checkout without its git history, with
+these changes. The checkout itself is never changed.
+
+| Change | Why |
+| --- | --- |
+| the directory [`stage`](stage) is added as `stage-mypi` | the stage of this repository, run after the stages of pi-gen |
+| `stage2/EXPORT_IMAGE` is removed | one image is made, of the system as `stage-mypi` leaves it, and none of the system as `stage2` leaves it |
+| the file `config` is written | the configuration pi-gen reads |
+| the file `.mypi-tree` is written | it marks the tree and holds the pi-gen commit it was copied from |
+
+The configuration sets three variables of pi-gen:
+
+| Variable | Value | Meaning |
+| --- | --- | --- |
+| `IMG_NAME` | `mypi` | the name of the image |
+| `STAGE_LIST` | `stage0 stage1 stage2 stage-mypi` | the stages to run: those of Raspberry Pi OS Lite, then the stage of this repository |
+| `DEPLOY_COMPRESSION` | `xz` | the image is compressed with xz |
+
+The stage changes nothing yet in the system: it starts from the system
+`stage2` leaves, which is Raspberry Pi OS Lite, and makes the image of it.
+
+The tree is emptied and assembled again at every run: never edit it.
+`--source DIR` (or the `PI_GEN_SRC_DIR` environment variable), `--stage
+DIR` (`STAGE_SRC_DIR`) and `--tree DIR` (`TREE_DIR`) name other
+directories.
+
+The script fails when the source is not a pi-gen checkout, when the stage
+has no `prerun.sh`, when pi-gen has no `stage2/EXPORT_IMAGE`, and when the
+tree is neither empty nor a tree it assembled, which it then leaves alone.
+
 ## Development
 
 ```bash
