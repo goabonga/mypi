@@ -246,7 +246,7 @@ make image                            # fetch, assemble, then build; options in 
 `build-image.sh` runs the `build-docker.sh` of pi-gen in the tree, with the
 `config` file of the tree, then moves what it left in the `deploy`
 directory of the tree to `out/`: the image, named after the day of the
-build as `YYYY-MM-DD-mypi.img.xz`, and the build logs. The script prints
+build as `image_YYYY-MM-DD-mypi.img.xz`, and the build logs. The script prints
 the path of the newest image of `out/`.
 
 `build-docker.sh` builds a container image from the tree, on Debian, and
