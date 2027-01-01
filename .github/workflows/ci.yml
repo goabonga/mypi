@@ -120,6 +120,7 @@ jobs:
             done
             scripts/fetch-pi-gen.sh
             scripts/build-tree.sh --settings examples/image.conf
+            scripts/build-tree.sh --settings release.conf
             ls build/pi-gen build/pi-gen/stage-mypi
             scripts/build-image.sh --dry-run
           } 2>&1 | tee build.txt
@@ -170,7 +171,7 @@ jobs:
           {
             df -h /
             scripts/fetch-pi-gen.sh
-            scripts/build-tree.sh
+            scripts/build-tree.sh --settings release.conf
             scripts/build-image.sh
             ls -l out
             df -h /
