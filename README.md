@@ -16,13 +16,52 @@ make image                            # fetch pi-gen, assemble the tree, build t
 | image | `scripts/build-image.sh` | `out/*.img.xz` |
 
 The image is Raspberry Pi OS Lite, 64 bit, on Debian trixie: no desktop.
-The Raspberry Pi 3 Model B+ has a 64 bit processor and runs it. The image
-carries the [settings](#settings) of `image.conf` (the host name, the user,
-its SSH key, the locale) and joins a [Wi-Fi](#wi-fi) network on its first
-boot.
+The Raspberry Pi 3 Model B+ has a 64 bit processor and runs it. There are
+two ways to get one:
+
+- the [released image](#released-image), the same for everyone, which
+  serves a Wi-Fi [access point](#access-point) on its first boot and is
+  then set up over SSH with [`mypi-setup`](#setup);
+- an image built here with the [settings](#settings) of `image.conf` (the
+  host name, the user, its SSH key, the locale), which joins a
+  [Wi-Fi](#wi-fi) network on its first boot.
 
 Every script has `--help` and `--version`; `make clean` removes `build/`
 and `out/`.
+
+## Released image
+
+Every [release](https://github.com/goabonga/mypi/releases) carries an
+image, `mypi-vX.Y.Z.img.xz`, and its SHA-256 checksum, built by the
+`release` workflow on an arm64 runner of GitHub with the settings of
+[`release.conf`](release.conf). The image is the same for everyone, so
+nothing in it is a secret:
+
+| Setting | Value |
+| --- | --- |
+| host name | `mypi` |
+| user | `mypi`, kept as it is, password `mypi-setup`, to change at the first login |
+| SSH | started, with passwords |
+| Wi-Fi country | `FR` |
+| access point | `mypi-XXXX`, password `mypi-setup` |
+
+To use it:
+
+1. Write the image to an SD card and boot the Raspberry Pi with it. The
+   first boot takes a few minutes.
+2. Join the Wi-Fi network `mypi-XXXX` with the password `mypi-setup`.
+3. Run `ssh mypi@10.42.0.1`, with the password `mypi-setup`: the system
+   has it changed, and closes the session.
+4. Run `ssh mypi@10.42.0.1` again, with the new password, then
+   `sudo mypi-setup` to join a Wi-Fi network or to change the password of
+   the access point: see [Setup](#setup).
+
+Until steps 3 and 4 are done, anyone in range of the access point, or on
+the network the Raspberry Pi is wired to, can log in with the passwords
+above: do them right after the first boot.
+
+`scripts/build-tree.sh --settings release.conf` assembles the tree of
+that image, to build it elsewhere than on GitHub.
 
 ## Requirements
 
