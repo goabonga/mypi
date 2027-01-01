@@ -3,8 +3,11 @@
 
 SHELL := bash
 SCRIPTS := $(wildcard scripts/*.sh tests/*.sh)
+# The files whose formatting is checked besides the scripts.
+TEXTS := pi-gen.pin
+SHELLCHECK ?= shellcheck
 
-.PHONY: all help fetch
+.PHONY: all help fetch format-check lint
 
 all: ## Check the syntax of every script (default target).
 	@for script in $(SCRIPTS); do bash -n "$$script" || exit 1; done
@@ -13,10 +16,17 @@ all: ## Check the syntax of every script (default target).
 fetch: ## Check out pi-gen at the pinned commit.
 	scripts/fetch-pi-gen.sh $(FETCH_ARGS)
 
+format-check: ## Check the formatting without modifying files.
+	scripts/format-check.sh $(SCRIPTS) $(TEXTS)
+
+lint: ## Analyse the scripts with shellcheck.
+	$(SHELLCHECK) -x $(SCRIPTS)
+
 help: ## Show the targets and the options.
 	@printf 'Usage: make [target] [VARIABLE=value ...]\n\nTargets:\n'
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 	@printf '\nOptions:\n'
 	@printf '  %-14s %s\n' \
-		'FETCH_ARGS' 'Options of scripts/fetch-pi-gen.sh for the fetch target.'
+		'FETCH_ARGS' 'Options of scripts/fetch-pi-gen.sh for the fetch target.' \
+		'SHELLCHECK' 'shellcheck executable (default: shellcheck).'
 	@printf '\nThe environment variables of the scripts are listed by their --help.\n'
