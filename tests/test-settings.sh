@@ -62,6 +62,21 @@ checks=$((checks + 1))
 assert_eq "mypi|xz" "$(config_value IMG_NAME)|$(config_value DEPLOY_COMPRESSION)" "example: the rest of the configuration"
 assert_eq 600 "$(stat -c %a "$tree/config")" "the configuration is private"
 
+# The settings of the released image are valid: a user kept with a password
+# to change, SSH, and the access point.
+run "$build_tree" --source "$upstream" --tree "$tree" --settings "$ROOT_DIR/release.conf"
+assert_status 0 "release settings"
+assert_eq mypi "$(config_value TARGET_HOSTNAME)" "release: TARGET_HOSTNAME"
+assert_eq mypi "$(config_value FIRST_USER_NAME)" "release: FIRST_USER_NAME"
+assert_eq 1 "$(config_value DISABLE_FIRST_BOOT_USER_RENAME)" "release: DISABLE_FIRST_BOOT_USER_RENAME"
+assert_eq 1 "$(config_value EXPIRE_FIRST_USER_PASS)" "release: EXPIRE_FIRST_USER_PASS"
+assert_eq 1 "$(config_value ENABLE_SSH)" "release: ENABLE_SSH"
+assert_eq FR "$(config_value WPA_COUNTRY)" "release: WPA_COUNTRY"
+assert_eq mypi "$(config_value AP_SSID)" "release: AP_SSID"
+assert_eq "$(config_value FIRST_USER_PASS)" "$(config_value AP_PASSWORD)" "release: one password to remember"
+assert_eq "<unset>" "$(config_value PUBKEY_SSH_FIRST_USER)" "release: no key of anyone"
+assert_eq "<unset>" "$(config_value WIFI_SSID)" "release: no network of anyone"
+
 # A key left out is not written, and the environment names the file too.
 printf '# only the name\n\n  TARGET_HOSTNAME = attic  \n' > "$conf"
 SETTINGS_FILE=$conf run "$build_tree" --source "$upstream" --tree "$tree"
