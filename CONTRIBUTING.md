@@ -55,7 +55,7 @@ version bump and CHANGELOG computed by
 
 Only commits that touch the tracked paths (the scripts checking out
 pi-gen, assembling the tree and building the image, `stage/**`,
-`pi-gen.pin` and `Makefile`) trigger a release. Do not append `Co-Authored-By` trailers.
+`pi-gen.pin`, `release.conf` and `Makefile`) trigger a release. Do not append `Co-Authored-By` trailers.
 Commits must be signed: add the `resign` label to a pull request to have
 its commits re-signed.
 
@@ -64,8 +64,10 @@ its commits re-signed.
 Releases are automated. A push to `main` starts a strictly ordered
 pipeline: `resign-main` (re-signs unsigned commits), then `ci`, then
 `release`, each starting when the previous one completed. The `release`
-workflow runs `multicz bump` (signed commit and tag) and creates the
-GitHub release; no image is attached to it. Maintainers do not bump
+workflow runs `multicz bump` (signed commit and tag), creates the GitHub
+release, then builds the image of the tag with `release.conf` and
+attaches it to the release. In pull requests, the `image` job of `ci`
+builds the same image and keeps it as an artifact for a week. Maintainers do not bump
 versions or edit the changelog by hand.
 
 ## Reporting bugs and asking for features
