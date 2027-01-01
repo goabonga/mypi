@@ -2,6 +2,15 @@
 
 All notable changes to this component are documented here.
 
+## [0.2.0] - 2027-01-01
+
+### Added
+
+- **config**: expire the password of the user with a setting (`306c689`)
+- **ap**: start a Wi-Fi access point on the first boot (`bd4c178`)
+- **setup**: change the password, the network and the access point (`28387e3`)
+- **config**: add the settings of the released image (`856f566`)
+
 ## [0.1.0] - 2027-01-01
 
 ### Added

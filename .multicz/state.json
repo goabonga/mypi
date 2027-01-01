@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "git_head": "d1cd7907ffe827db9801b876b74a84fc0c093c48",
-  "git_head_short": "d1cd790",
-  "timestamp": "2027-01-01T14:27:47Z",
+  "git_head": "24428a8453ab72d873ba07a6d0a929300fe90fcc",
+  "git_head_short": "24428a8",
+  "timestamp": "2027-01-01T16:02:05Z",
   "components": {
     "mypi": {
-      "version": "0.1.0",
-      "tag": "v0.1.0",
+      "version": "0.2.0",
+      "tag": "v0.2.0",
       "tag_sha": null
     }
   }

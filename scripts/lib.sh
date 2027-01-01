@@ -7,7 +7,7 @@
 
 # The version of mypi, printed by the --version option of every script.
 # shellcheck disable=SC2034  # read by the scripts sourcing this file
-MYPI_VERSION="0.1.0"
+MYPI_VERSION="0.2.0"
 
 # The root of the repository, whatever the current directory.
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
