@@ -81,6 +81,57 @@ The script fails when the source is not a pi-gen checkout, when the stage
 has no `prerun.sh`, when pi-gen has no `stage2/EXPORT_IMAGE`, and when the
 tree is neither empty nor a tree it assembled, which it then leaves alone.
 
+## Settings
+
+What belongs to one machine and one person is not in the repository: it is
+read from a settings file, `image.conf` at the root of the repository,
+which git ignores. [`examples/image.conf`](examples/image.conf) is a
+settings file for an image used without screen nor keyboard, whose user
+logs in over SSH with its key only:
+
+```bash
+cp examples/image.conf image.conf     # then change the values
+scripts/build-tree.sh                 # reads image.conf when it exists
+scripts/build-tree.sh --settings FILE # reads another file
+```
+
+Each line is `KEY=value`. Blank lines and the lines starting with `#` are
+ignored. The value runs from the `=` to the end of the line, without the
+blanks around it, and is taken as it is: no quotes, and nothing in it is
+expanded or run. The keys are variables of pi-gen, written to its
+configuration after the three of the [tree](#tree):
+
+| Key | Value |
+| --- | --- |
+| `TARGET_HOSTNAME` | the host name |
+| `FIRST_USER_NAME` | the name of the user: a small letter, then small letters, digits, `-` or `_` |
+| `FIRST_USER_PASS` | the password of the user |
+| `DISABLE_FIRST_BOOT_USER_RENAME` | `1` keeps the user as it is; otherwise the first boot asks for a user on the console. Needs `FIRST_USER_PASS` |
+| `PASSWORDLESS_SUDO` | `1` lets the user run `sudo` without its password |
+| `ENABLE_SSH` | `1` starts the SSH server |
+| `PUBKEY_SSH_FIRST_USER` | the public key the user logs in with over SSH: the content of the key file, not its path |
+| `PUBKEY_ONLY_SSH` | `1` refuses the passwords over SSH. Needs `PUBKEY_SSH_FIRST_USER` |
+| `LOCALE_DEFAULT` | the locale, for example `fr_FR.UTF-8` |
+| `KEYBOARD_KEYMAP` | the keyboard map, for example `fr` |
+| `KEYBOARD_LAYOUT` | the keyboard layout, for example `French` |
+| `TIMEZONE_DEFAULT` | the time zone, for example `Europe/Paris` |
+| `WPA_COUNTRY` | the country whose Wi-Fi rules apply, as two capital letters; it unblocks the Wi-Fi |
+
+A key left out keeps the default of pi-gen, and without settings file the
+image is the one pi-gen makes by default: its first boot asks for a user
+on the console, and the SSH server is not started.
+
+`--settings FILE`, or the `SETTINGS_FILE` environment variable, names the
+file. The script fails, before it touches the tree, when the named file is
+missing, on a line that is not `KEY=value`, on a key that is not in the
+table, on a key set twice, on a value that is not of the kind the table
+gives, and on the two combinations pi-gen refuses: the user kept without
+password, and the passwords refused over SSH without a public key.
+
+The settings file and the `config` file of the tree hold the password as
+it is written: only its owner can read `config`, and `image.conf` is yours
+to protect.
+
 ## Development
 
 ```bash
