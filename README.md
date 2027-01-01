@@ -69,8 +69,9 @@ The configuration sets three variables of pi-gen:
 | `STAGE_LIST` | `stage0 stage1 stage2 stage-mypi` | the stages to run: those of Raspberry Pi OS Lite, then the stage of this repository |
 | `DEPLOY_COMPRESSION` | `xz` | the image is compressed with xz |
 
-The stage changes nothing yet in the system: it starts from the system
-`stage2` leaves, which is Raspberry Pi OS Lite, and makes the image of it.
+The stage starts from the system `stage2` leaves, which is Raspberry Pi OS
+Lite, runs its steps and makes the image of the result. Its one step is
+the one of the [Wi-Fi](#wi-fi).
 
 The tree is emptied and assembled again at every run: never edit it.
 `--source DIR` (or the `PI_GEN_SRC_DIR` environment variable), `--stage
@@ -128,9 +129,36 @@ table, on a key set twice, on a value that is not of the kind the table
 gives, and on the two combinations pi-gen refuses: the user kept without
 password, and the passwords refused over SSH without a public key.
 
-The settings file and the `config` file of the tree hold the password as
-it is written: only its owner can read `config`, and `image.conf` is yours
+The settings file and the `config` file of the tree hold the passwords as
+they are written: only its owner can read `config`, and `image.conf` is yours
 to protect.
+
+## Wi-Fi
+
+Two more keys of the [settings file](#settings) name the Wi-Fi network the
+system joins on its first boot. They are set together, and need
+`WPA_COUNTRY`:
+
+| Key | Value |
+| --- | --- |
+| `WIFI_SSID` | the name of the network, of 1 to 32 characters |
+| `WIFI_PASSWORD` | its password, of 8 to 63 characters |
+
+`build-tree.sh` writes them to the configuration for the step
+[`stage/00-wifi`](stage/00-wifi/00-run.sh) of the stage, which writes the
+network to `network-config` on the boot partition of the image: the file
+cloud-init reads on the first boot, in the format of netplan. The network
+is joined by the `wlan0` interface, with an address from DHCP, and the
+system does not wait for it to boot. Without these keys the step changes
+nothing, and the wired network is used as Raspberry Pi OS does by default.
+
+The password is written as it is in `network-config`, which anyone holding
+the SD card can read. Networks without password and networks that
+authenticate a user (EAP) cannot be set this way.
+
+The script fails, before it touches the tree, when one of the two keys is
+set without the other, when `WPA_COUNTRY` is missing, and on a name or a
+password of another length or holding control characters.
 
 ## Development
 
