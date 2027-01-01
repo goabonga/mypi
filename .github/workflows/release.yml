@@ -3,8 +3,9 @@
 
 # Last stage of the pipeline on main: resign-main -> ci -> release.
 # Releases the component when its paths changed, once ci completed after
-# resign-main on main. No image is built or attached: the build of pi-gen
-# needs a privileged container and a long time. A separate workflow so that pull requests never show a
+# resign-main on main, then builds the image of that release on an arm64
+# runner, with the settings of release.conf, and attaches it to the GitHub
+# release. A separate workflow so that pull requests never show a
 # release job. Commits, tags and releases are made with the GH_PAT personal
 # access token, never with github-actions[bot].
 #
@@ -80,6 +81,8 @@ jobs:
     needs: [gate]
     if: needs.gate.outputs.signed == 'true'
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
     steps:
       # Everything the pipelines create (commits, tags, releases, PRs,
       # issues) is authored with the GH_PAT personal access token, never
@@ -157,6 +160,7 @@ jobs:
           if [ -n "$COMPONENTS" ]; then echo "has_bumps=true" >> "$GITHUB_OUTPUT";
           else echo "has_bumps=false" >> "$GITHUB_OUTPUT"; fi
       - name: Bump, commit, tag, push
+        id: bump
         if: steps.plan.outputs.has_bumps == 'true'
         env:
           ARGS: ${{ steps.plan.outputs.args }}
@@ -167,6 +171,7 @@ jobs:
           if [ "$GPG_AVAILABLE" = "true" ]; then SIGN_FLAG="--sign"; fi
           # shellcheck disable=SC2086
           uv tool run multicz bump $ARGS --commit --tag --push $SIGN_FLAG --output json | tee bump-result.json
+          echo "tag=$(jq -r '.git.tags[0]' bump-result.json)" >> "$GITHUB_OUTPUT"
       - name: Create GitHub Releases
         # `bump` only tags and pushes. `--target` pins each release to the
         # release commit explicitly.
@@ -190,3 +195,41 @@ jobs:
             NOTE="Released: $(jq -r '[.git.tags[] | "`" + . + "`"] | join(", ")' bump-result.json)."
           fi
           scripts/summary.sh "release" "$JOB_STATUS" --note "$NOTE"
+
+  image:
+    name: image
+    needs: [release]
+    # Only when a release was made: the image is the one of its tag.
+    if: needs.release.outputs.tag != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          persist-credentials: false
+      - name: Build the image
+        shell: bash
+        run: |
+          {
+            scripts/fetch-pi-gen.sh
+            scripts/build-tree.sh --settings release.conf
+            scripts/build-image.sh
+            ls -l out
+          } 2>&1 | tee image.txt
+      - name: Attach the image to the release
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          set -euo pipefail
+          image="mypi-${TAG}.img.xz"
+          mv out/*.img.xz "$image"
+          sha256sum "$image" > "${image}.sha256"
+          gh release upload "$TAG" "$image" "${image}.sha256"
+      - name: Summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: scripts/summary.sh "image of ${TAG} attached to the release" "$JOB_STATUS" --file image.txt
