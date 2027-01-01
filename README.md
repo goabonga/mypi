@@ -251,6 +251,57 @@ SSH, asks for the password, has it changed and closes the session, and the
 next logins use the new one. Until that first login the system accepts the
 password of the settings.
 
+## Access point
+
+An image made for others knows no Wi-Fi network to join. Two keys of the
+[settings file](#settings) make the system serve its own on its first
+boot, so that it is reached without screen, keyboard nor cable:
+
+| Key | Value |
+| --- | --- |
+| `AP_PASSWORD` | the password of the access point, of 8 to 63 characters. Needs `WPA_COUNTRY`; cannot be set with `WIFI_SSID` |
+| `AP_SSID` | the start of the name of the access point: 1 to 27 letters, digits, `-` or `_`; `mypi` by default. Needs `AP_PASSWORD` |
+
+With `AP_PASSWORD`, the step
+[`stage/02-access-point`](stage/02-access-point/00-run.sh) of the stage
+installs in the image:
+
+| File of the image | Content |
+| --- | --- |
+| `/usr/local/sbin/mypi-net` | the command that starts the access point |
+| `/etc/systemd/system/mypi-net.service` | the service, enabled, that runs `mypi-net boot` at every boot |
+| `/etc/mypi/ap.conf` | the two settings, readable by root only |
+| the `dnsmasq-base` package | what NetworkManager hands out addresses with |
+
+At boot, `mypi-net boot` waits up to 30 seconds for the `wlan0` interface,
+creates the NetworkManager profile `mypi-ap` when it does not exist, and
+brings it up. The access point is named after `AP_SSID` and the last four
+digits of the address of the interface, for example `mypi-ABCD`, so that
+two systems made from the same image do not share a name. It is protected
+by WPA2 with `AP_PASSWORD`. The system has the address `10.42.0.1` on its
+network and gives an address to what joins it; nothing is routed further
+unless the system has another connection.
+
+```bash
+ssh USER@10.42.0.1        # from a machine that joined the access point
+mypi-net status           # on the system: the mode, the interface, the addresses
+mypi-net help
+```
+
+Once created, the profile belongs to NetworkManager: `ap.conf` is read
+again only if the profile is deleted. A system without `wlan0` boots all
+the same, and the service fails when the access point cannot start.
+
+The file `/etc/mypi/mode` holds `ap` or `client`; missing, it means `ap`.
+In the `client` mode, with a profile named `mypi-wifi`, `mypi-net boot`
+leaves NetworkManager 60 seconds to join that network, and starts the
+access point only if it has not: the system stays reachable when the
+network is gone. Nothing in the image writes this mode yet.
+
+The name and the password of the access point of a published image are
+known to everyone: see [Password to change](#password-to-change) for the
+user, and change the password of the access point after the first boot.
+
 ## Development
 
 ```bash
