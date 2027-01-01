@@ -15,6 +15,8 @@ sys_net=${MYPI_SYS_NET:-/sys/class/net}
 # Seconds to wait for the interface at boot, and for a Wi-Fi network.
 wait_device=${MYPI_WAIT_DEVICE:-30}
 wait_client=${MYPI_WAIT_CLIENT:-60}
+# Seconds NetworkManager is given to join a new Wi-Fi network.
+wait_join=${MYPI_WAIT_JOIN:-45}
 # The NetworkManager profiles of the access point and of the Wi-Fi network.
 ap_profile=mypi-ap
 wifi_profile=mypi-wifi
@@ -23,16 +25,30 @@ ap_address=10.42.0.1/24
 
 usage() {
   cat <<EOF
-Usage: mypi-net COMMAND
+Usage: mypi-net COMMAND [ARGUMENT...]
 
 Commands:
   boot      Run at boot by mypi-net.service. In the 'ap' mode, start the
             access point. In the 'client' mode, wait for NetworkManager to
             join the Wi-Fi network, and start the access point when it has
             not after $wait_client seconds.
+  join SSID PASSWORD_FILE
+            Join the Wi-Fi network SSID with the password read from
+            PASSWORD_FILE, which is removed. When the network is joined
+            within $wait_join seconds it becomes the profile '$wifi_profile' and the
+            mode becomes 'client'. Otherwise nothing is kept of it and the
+            system goes back to what it was on: the network of the
+            'client' mode, or the access point.
+  ap [PASSWORD_FILE]
+            Switch to the 'ap' mode and start the access point again, with
+            the password read from PASSWORD_FILE, which is removed, when
+            one is given. The Wi-Fi network is kept but no longer joined.
   status    Print the mode, the state of the Wi-Fi interface and the
             addresses of the system.
   help      Print this help.
+
+join and ap cut the connections going through the Wi-Fi interface: from
+such a connection, run them detached from it, as mypi-setup does.
 
 The mode is the content of $conf_dir/mode, 'ap' when the file is missing.
 The access point is the NetworkManager profile '$ap_profile', created from
@@ -147,6 +163,69 @@ boot() {
   ap_up
 }
 
+# Prints the content of a password file and removes the file.
+read_password() {
+  local password
+  [ -f "$1" ] || die "password file not found: $1"
+  password=$(cat "$1")
+  rm -f "$1"
+  [ "${#password}" -ge 8 ] && [ "${#password}" -le 63 ] ||
+    die "the password is not of 8 to 63 characters"
+  printf '%s\n' "$password"
+}
+
+set_mode() {
+  printf '%s\n' "$1" > "$conf_dir/mode"
+}
+
+join() {
+  local ssid=$1 password new=$wifi_profile-new
+  password=$(read_password "$2")
+  [ -n "$ssid" ] || die "the network name is empty"
+  ! profile_exists "$new" || nmcli connection delete "$new" > /dev/null
+  nmcli connection add type wifi ifname "$iface" con-name "$new" \
+    connection.autoconnect yes ssid "$ssid" \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$password" > /dev/null ||
+    die "cannot create the profile of the network"
+  # Bringing it up takes the interface from whatever holds it.
+  if nmcli --wait "$wait_join" connection up "$new" > /dev/null; then
+    ! profile_exists "$wifi_profile" || nmcli connection delete "$wifi_profile" > /dev/null
+    nmcli connection modify "$new" connection.id "$wifi_profile" > /dev/null
+    set_mode client
+    echo "Wi-Fi network joined: $ssid"
+    return 0
+  fi
+  echo "cannot join the Wi-Fi network $ssid" >&2
+  nmcli connection delete "$new" > /dev/null || true
+  if [ "$(mode)" = client ] && profile_exists "$wifi_profile" &&
+    nmcli --wait "$wait_join" connection up "$wifi_profile" > /dev/null; then
+    echo "back on the previous Wi-Fi network" >&2
+  else
+    ap_up >&2
+  fi
+  return 1
+}
+
+ap() {
+  local password
+  ensure_ap_profile
+  if [ $# -eq 1 ]; then
+    password=$(read_password "$1")
+    nmcli connection modify "$ap_profile" wifi-sec.psk "$password" > /dev/null ||
+      die "cannot change the password of the access point"
+    echo "password of the access point changed"
+  fi
+  set_mode ap
+  # The network is kept for a later join, but must not take the interface
+  # back from the access point.
+  if profile_exists "$wifi_profile"; then
+    nmcli connection modify "$wifi_profile" connection.autoconnect no > /dev/null
+  fi
+  # A running access point keeps its old password until it starts again.
+  nmcli connection down "$ap_profile" > /dev/null 2>&1 || true
+  ap_up
+}
+
 status() {
   echo "mode: $(mode)"
   nmcli -t -f GENERAL.STATE,GENERAL.CONNECTION,IP4.ADDRESS device show "$iface" 2> /dev/null ||
@@ -154,10 +233,12 @@ status() {
   echo "addresses: $(hostname -I 2> /dev/null || true)"
 }
 
-[ $# -eq 1 ] || { usage >&2; exit 2; }
-case "$1" in
-  boot) boot ;;
-  status) status ;;
-  help | -h | --help) usage ;;
+case "${1:-} $#" in
+  "boot 1") boot ;;
+  "join 3") join "$2" "$3" ;;
+  "ap 1") ap ;;
+  "ap 2") ap "$2" ;;
+  "status 1") status ;;
+  "help 1" | "-h 1" | "--help 1") usage ;;
   *) usage >&2; exit 2 ;;
 esac
